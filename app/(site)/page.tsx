@@ -2,30 +2,17 @@ import Link from 'next/link'
 import { IssuerTrustNotice } from '@/components/issuer-trust-notice'
 import { NetworkStatus } from '@/components/network-status'
 import { PackWorkspace } from '@/components/pack-workspace'
-import { EMPTY_COLLECTION_STATS } from '@/lib/pack-results'
-import type { CollectionStats, LatestMintedNft } from '@/lib/pack-results'
+import { HomepageVisits } from '@/components/homepage-visits'
 import { PACK_CATALOG } from '@/lib/pack-catalog'
-import type { PackSetId } from '@/lib/rippleborn'
 
 export const dynamic = 'force-dynamic'
 
 export default function Page() {
-  // Database-backed stats are enhancements. Keep the card workspace independent
-  // from database latency or quota exhaustion so the homepage always renders.
-  const statsBySet: Record<PackSetId, CollectionStats> = {
-    ledgerborn: EMPTY_COLLECTION_STATS,
-    'cyborg-cowboy': EMPTY_COLLECTION_STATS,
-    'chromatic-abyss': EMPTY_COLLECTION_STATS,
-    'mr-slack': EMPTY_COLLECTION_STATS,
-  }
-  const visitCount = 0
-  const latestNfts: LatestMintedNft[] = []
-
   return (
     <>
       <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
 
-        <PackWorkspace statsBySet={statsBySet} />
+        <PackWorkspace />
         <section
           aria-labelledby="artists-block-heading"
           className="flex w-full flex-col items-center gap-4 border border-border/50 bg-card/40 px-6 py-10 text-center sm:px-8"
@@ -41,18 +28,8 @@ export default function Page() {
             Start a set
           </Link>
         </section>
-        {visitCount !== null && visitCount !== undefined ? (
-          <dl
-            aria-label="Total site visits"
-            className="mx-auto flex items-center justify-center gap-4 rounded-xl border border-gold/40 bg-gold/[0.06] px-6 py-4 shadow-[0_0_28px_color-mix(in_oklch,var(--gold)_16%,transparent)]"
-          >
-            <dt className="font-mono text-xs uppercase tracking-[0.25em] text-gold">Site visits</dt>
-            <dd className="font-mono text-3xl font-bold tabular-nums text-gold sm:text-4xl">
-              {visitCount.toLocaleString()}
-            </dd>
-          </dl>
-        ) : null}
-        <IssuerTrustNotice latestNfts={latestNfts} />
+        <HomepageVisits />
+        <IssuerTrustNotice latestNfts={[]} />
       </main>
       <footer className="relative z-10 border-t border-border/40 px-6 pt-8 pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 md:flex-row md:items-end md:justify-between">

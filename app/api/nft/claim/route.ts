@@ -6,11 +6,22 @@ import { getXamanSdk, isHex256 } from '@/lib/xaman-server'
 export const runtime = 'nodejs'
 
 export async function POST(request: Request) {
+  let body: unknown
   try {
-    const body = (await request.json()) as Record<string, unknown>
-    const buyer = validateBuyer(body.buyer)
-    const nftId = isHex256(body.nftId) ? body.nftId.toUpperCase() : null
-    const offerId = isHex256(body.offerId) ? body.offerId.toUpperCase() : null
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 })
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'A JSON object is required.' }, { status: 400 })
+  }
+
+  try {
+    const { buyer: buyerInput, nftId: nftIdInput, offerId: offerIdInput } = body as Record<string, unknown>
+    const buyer = validateBuyer(buyerInput)
+    const nftId = isHex256(nftIdInput) ? nftIdInput.toUpperCase() : null
+    const offerId = isHex256(offerIdInput) ? offerIdInput.toUpperCase() : null
 
     if (!buyer || !nftId || !offerId) {
       return NextResponse.json({ error: 'A valid buyer, NFT ID, and offer ID are required.' }, { status: 400 })

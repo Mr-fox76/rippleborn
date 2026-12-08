@@ -4,7 +4,7 @@ import { CYBORG_COWBOY_POOL } from '@/lib/cyborg-cowboy'
 import { MR_SLACK_POOL } from '@/lib/mr-slack'
 import { CARD_POOL, RARITIES, getRarityOdds, type PackSetId } from '@/lib/rippleborn'
 
-type Counter = { label: string; value: number; className: string; featured?: boolean; max?: number }
+type Counter = { label: string; value: number | undefined; className: string; featured?: boolean; max?: number }
 
 export function RarityOdds({
   stats,
@@ -12,7 +12,7 @@ export function RarityOdds({
   countersOnly = false,
   visitCount,
 }: {
-  stats: CollectionStats
+  stats: CollectionStats | null
   setId?: PackSetId
   countersOnly?: boolean
   visitCount?: number | bigint | null
@@ -37,15 +37,15 @@ export function RarityOdds({
 
   const isMrSlack = setId === 'mr-slack'
   const apexCounter: Counter = isMrSlack
-    ? { label: 'Ultimate', value: stats.ultimateFound, className: 'rarity-ultimate', featured: true }
-    : { label: 'Phoenix', value: stats.phoenixFound, className: 'rarity-phoenix', featured: true }
+    ? { label: 'Ultimate', value: stats?.ultimateFound, className: 'rarity-ultimate', featured: true }
+    : { label: 'Phoenix', value: stats?.phoenixFound, className: 'rarity-phoenix', featured: true }
 
   const counters: Counter[] = [
-    { label: 'Packs opened', value: stats.packsOpened, className: 'text-foreground' },
-    { label: 'Rare', value: stats.rareFound, className: 'rarity-rare' },
-    { label: 'Epic', value: stats.epicFound, className: 'rarity-epic' },
-    { label: 'Legendary', value: stats.legendaryFound, className: 'rarity-legendary' },
-    { label: 'Mythic', value: stats.mythicFound, className: 'rarity-mythic' },
+    { label: 'Packs opened', value: stats?.packsOpened, className: 'text-foreground' },
+    { label: 'Rare', value: stats?.rareFound, className: 'rarity-rare' },
+    { label: 'Epic', value: stats?.epicFound, className: 'rarity-epic' },
+    { label: 'Legendary', value: stats?.legendaryFound, className: 'rarity-legendary' },
+    { label: 'Mythic', value: stats?.mythicFound, className: 'rarity-mythic' },
     apexCounter,
   ]
 
@@ -78,7 +78,7 @@ export function RarityOdds({
               className={`font-mono text-xl font-semibold tabular-nums ${counter.className}`}
               style={counter.className.startsWith('rarity-') ? { color: 'var(--rarity-color)' } : undefined}
             >
-              {counter.value.toLocaleString()}
+              {counter.value === undefined ? <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></> : counter.value.toLocaleString()}
               {counter.max ? <span className="opacity-60"> / {counter.max}</span> : null}
             </dd>
             <dt

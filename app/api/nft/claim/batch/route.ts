@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import type { Batch } from 'xrpl'
+import type { XummTypes } from 'xumm-sdk'
 import { getClaimOffer, reconcileOpenClaimOffers } from '@/lib/nft-claim-lifecycle'
 import { getXrplWebsocketUrl, validateBuyer, withXrplClient } from '@/lib/xrpl-server'
 import { getXamanSdk, isHex256 } from '@/lib/xaman-server'
@@ -8,11 +10,22 @@ export const runtime = 'nodejs'
 type BatchClaim = { nftId: string; offerId: string }
 
 export async function POST(request: Request) {
+  let body: unknown
   try {
-    const body = (await request.json()) as Record<string, unknown>
-    const buyer = validateBuyer(body.buyer)
-    const claims = Array.isArray(body.claims)
-      ? body.claims
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 })
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'A JSON object is required.' }, { status: 400 })
+  }
+
+  try {
+    const { buyer: buyerInput, claims: claimsInput } = body as Record<string, unknown>
+    const buyer = validateBuyer(buyerInput)
+    const claims = Array.isArray(claimsInput)
+      ? claimsInput
           .map((claim) => {
             if (!claim || typeof claim !== 'object') return null
             const value = claim as Record<string, unknown>
@@ -55,22 +68,25 @@ export async function POST(request: Request) {
       throw error
     }
 
+    const batchTransaction = {
+      TransactionType: 'Batch',
+      Account: buyer,
+      Flags: 65536,
+      RawTransactions: claims.map((claim) => ({
+        RawTransaction: {
+          TransactionType: 'NFTokenAcceptOffer' as const,
+          Account: buyer,
+          NFTokenSellOffer: claim.offerId,
+          Flags: 0x40000000,
+          Fee: '0',
+          SigningPubKey: '',
+        },
+      })),
+    } satisfies Batch
+
     const payload = await getXamanSdk().payload.create({
-      txjson: {
-        TransactionType: 'Batch',
-        Account: buyer,
-        Flags: 65536,
-        RawTransactions: claims.map((claim) => ({
-          RawTransaction: {
-            TransactionType: 'NFTokenAcceptOffer',
-            Account: buyer,
-            NFTokenSellOffer: claim.offerId,
-            Flags: 0x40000000,
-            Fee: '0',
-            SigningPubKey: '',
-          },
-        })),
-      },
+      // The Xaman SDK's transaction union predates XRPL's Batch type.
+      txjson: batchTransaction as unknown as XummTypes.XummJsonTransaction,
       options: { submit: true, expire: 5, force_network: 'MAINNET' },
       custom_meta: {
         identifier: `rippleborn-batch-${claims.map((claim) => claim.offerId.slice(0, 8)).join('-')}`,

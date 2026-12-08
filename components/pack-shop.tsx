@@ -84,7 +84,7 @@ export function PackShop({
   pack,
   onActivityChange,
 }: {
-  collectionStats: CollectionStats
+  collectionStats: CollectionStats | null
   pack: PackCatalogEntry
   /** Reports whether a pack is being prepared, paid, or revealed so parents can warn before navigating away. */
   onActivityChange?: (busy: boolean) => void

@@ -84,26 +84,27 @@ async function queryCollectionStats(setId?: PackSetId): Promise<CollectionStats>
     .select({ cards: packResults.cardsJson })
     .from(packResults)
     .where(eq(packResults.status, 'fulfilled'))
-  const setCardNames = setId
-    ? new Set(
-        Object.values(
-          setId === 'cyborg-cowboy'
-            ? CYBORG_COWBOY_POOL
-            : setId === 'chromatic-abyss'
-              ? CHROMATIC_ABYSS_POOL
-              : setId === 'mr-slack'
-                ? MR_SLACK_POOL
-                : CARD_POOL,
-        )
-          .flat()
-          .map((card) => card.name),
-      )
-    : null
+  const setCardNames: Record<PackSetId, Set<string>> = {
+    ledgerborn: new Set(Object.values(CARD_POOL).flat().map((card) => card.name)),
+    'cyborg-cowboy': new Set(Object.values(CYBORG_COWBOY_POOL).flat().map((card) => card.name)),
+    'chromatic-abyss': new Set(Object.values(CHROMATIC_ABYSS_POOL).flat().map((card) => card.name)),
+    'mr-slack': new Set(Object.values(MR_SLACK_POOL).flat().map((card) => card.name)),
+  }
 
   return fulfilledPacks.reduce<CollectionStats>(
     (stats, record) => {
-      const cards = (record.cards as Card[]).filter((card) => !setCardNames || setCardNames.has(card.name))
-      if (setCardNames && cards.length === 0) return stats
+      const cards = record.cards as Card[]
+      if (setId) {
+        let possibleSets = Object.keys(setCardNames) as PackSetId[]
+        let recognizedCard = false
+        for (const card of cards) {
+          const matchingSets = (Object.keys(setCardNames) as PackSetId[]).filter((id) => setCardNames[id].has(card.name))
+          if (matchingSets.length === 0) continue
+          recognizedCard = true
+          possibleSets = possibleSets.filter((id) => matchingSets.includes(id))
+        }
+        if (!recognizedCard || possibleSets.length !== 1 || possibleSets[0] !== setId) return stats
+      }
 
       stats.packsOpened += 1
 
@@ -137,7 +138,7 @@ async function queryCollectionStats(setId?: PackSetId): Promise<CollectionStats>
 
 export const getCollectionStats = unstable_cache(
   queryCollectionStats,
-  ['collection-stats'],
+  ['collection-stats-v2'],
   { revalidate: 300, tags: ['pack-results'] },
 )
 
