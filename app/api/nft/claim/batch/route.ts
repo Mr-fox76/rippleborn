@@ -10,11 +10,22 @@ export const runtime = 'nodejs'
 type BatchClaim = { nftId: string; offerId: string }
 
 export async function POST(request: Request) {
+  let body: unknown
   try {
-    const body = (await request.json()) as Record<string, unknown>
-    const buyer = validateBuyer(body.buyer)
-    const claims = Array.isArray(body.claims)
-      ? body.claims
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 })
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'A JSON object is required.' }, { status: 400 })
+  }
+
+  try {
+    const { buyer: buyerInput, claims: claimsInput } = body as Record<string, unknown>
+    const buyer = validateBuyer(buyerInput)
+    const claims = Array.isArray(claimsInput)
+      ? claimsInput
           .map((claim) => {
             if (!claim || typeof claim !== 'object') return null
             const value = claim as Record<string, unknown>
