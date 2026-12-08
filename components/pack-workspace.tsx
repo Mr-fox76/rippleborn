@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import useSWR from 'swr'
 import { PackShop } from '@/components/pack-shop'
 import {
   PACK_CATALOG,
@@ -20,13 +21,13 @@ const TAB_ACCENTS: Record<PackCatalogEntry['theme']['id'], string> = {
   slack: 'oklch(0.76 0.18 48)',
 }
 
-export function PackWorkspace({
-  statsBySet,
-  initialSlug,
-}: {
-  statsBySet: Record<PackSetId, CollectionStats>
-  initialSlug?: string
-}) {
+async function fetchCollectionStats(url: string): Promise<CollectionStats> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Collection statistics unavailable')
+  return response.json()
+}
+
+export function PackWorkspace({ initialSlug }: { initialSlug?: string }) {
   const initialPack = getPackBySlug(initialSlug ?? '') ?? PACK_CATALOG[0]
   const [selectedId, setSelectedId] = useState<PackSetId>(initialPack.id)
   const hadValidInitial = useRef(Boolean(getPackBySlug(initialSlug ?? '')))
@@ -46,6 +47,11 @@ export function PackWorkspace({
 
   const selectedPack = PACK_CATALOG.find((pack) => pack.id === selectedId) ?? PACK_CATALOG[0]
   const selectedSlug = selectedPack.theme.id
+  const { data: collectionStats } = useSWR<CollectionStats>(
+    `/api/homepage?set=${encodeURIComponent(selectedId)}`,
+    fetchCollectionStats,
+    { refreshInterval: 300_000 },
+  )
 
   // Persist the choice and reflect it in the URL so links can open a specific set.
   useEffect(() => {
@@ -125,7 +131,7 @@ export function PackWorkspace({
       >
         <PackShop
           pack={selectedPack}
-          collectionStats={statsBySet[selectedPack.id]}
+          collectionStats={collectionStats ?? null}
           onActivityChange={handleActivity}
         />
       </div>
