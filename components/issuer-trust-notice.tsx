@@ -1,16 +1,30 @@
+'use client'
+
 import Image from 'next/image'
 import { ExternalLink } from 'lucide-react'
+import useSWR from 'swr'
 import type { LatestMintedNft } from '@/lib/pack-results'
 import { CardWithFrame } from '@/components/card-with-frame'
 
-export function IssuerTrustNotice({ latestNfts }: { latestNfts: LatestMintedNft[] }) {
+async function fetchLatestMints(url: string): Promise<{ nfts: LatestMintedNft[] }> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Latest mints unavailable')
+  return response.json()
+}
+
+export function IssuerTrustNotice() {
+  const { data, error, isLoading } = useSWR('/api/homepage?feed=latest-mints', fetchLatestMints, {
+    refreshInterval: 60_000,
+  })
+  const latestNfts = data?.nfts ?? []
+
   return (
     <aside aria-labelledby="issuer-notice-heading" className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-      {latestNfts.length > 0 ? (
-        <div className="flex flex-col gap-3">
-          <p className="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            Latest NFTs on-ledger
-          </p>
+      <div className="flex flex-col gap-3">
+        <h2 id="issuer-notice-heading" className="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Latest NFTs on-ledger
+        </h2>
+        {latestNfts.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-4">
             {latestNfts.slice(0, 4).map((nft) => {
               const rarityClass = `rarity-${nft.rarity.toLowerCase().replace(/[^a-z]+/g, '-')}`
@@ -43,8 +57,12 @@ export function IssuerTrustNotice({ latestNfts }: { latestNfts: LatestMintedNft[
               )
             })}
           </ul>
-        </div>
-      ) : null}
+        ) : (
+          <p className="text-sm text-muted-foreground" role="status">
+            {isLoading ? 'Loading latest mints…' : error ? 'Latest mints are temporarily unavailable.' : 'No revealed mints yet.'}
+          </p>
+        )}
+      </div>
     </aside>
   )
 }

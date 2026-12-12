@@ -1,9 +1,19 @@
 import { PACK_CATALOG } from '@/lib/pack-catalog'
-import { getCollectionStats } from '@/lib/pack-results'
+import { getCollectionStats, getLatestMintedNfts } from '@/lib/pack-results'
 import { incrementHomepageVisits } from '@/lib/site-counter'
 
 export async function GET(request: Request) {
-  const setId = new URL(request.url).searchParams.get('set')
+  const searchParams = new URL(request.url).searchParams
+  if (searchParams.get('feed') === 'latest-mints') {
+    try {
+      const nfts = await getLatestMintedNfts(4)
+      return Response.json({ nfts }, { headers: { 'Cache-Control': 'no-store' } })
+    } catch {
+      return Response.json({ error: 'Latest mints unavailable' }, { status: 503 })
+    }
+  }
+
+  const setId = searchParams.get('set')
   const pack = PACK_CATALOG.find((entry) => entry.id === setId)
   if (!pack) return Response.json({ error: 'Invalid set' }, { status: 400 })
 
