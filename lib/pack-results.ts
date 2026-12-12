@@ -162,6 +162,7 @@ export type LatestMintedNft = {
 // exist in a fulfilled pack's mint results.
 export async function markNftRevealed(nftId: string) {
   await db.insert(revealedNfts).values({ nftId }).onConflictDoNothing()
+  revalidateTag('pack-results', 'max')
 }
 
 async function queryLatestMintedNfts(limit = 5): Promise<LatestMintedNft[]> {

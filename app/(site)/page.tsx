@@ -29,7 +29,7 @@ export default function Page() {
           </Link>
         </section>
         <HomepageVisits />
-        <IssuerTrustNotice latestNfts={[]} />
+        <IssuerTrustNotice />
       </main>
       <footer className="relative z-10 border-t border-border/40 px-6 pt-8 pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 md:flex-row md:items-end md:justify-between">
